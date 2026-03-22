@@ -1,0 +1,2051 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TOF Mod Manager</title>
+<style>
+/* ═══════════════════════════════════════════
+   RESET & BASE
+   ═══════════════════════════════════════════ */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+    --accent: #8b7cf8;
+    --accent-hover: #7a6be6;
+    --accent-light: #a99dfc;
+    --accent-subtle: rgba(139,124,248,0.12);
+    --green: #43b581;
+    --red: #ed4245;
+    --orange: #faa61a;
+    --cyan: #00d4aa;
+
+    --glass-bg: rgba(255,255,255,0.12);
+    --glass-bg-hover: rgba(255,255,255,0.18);
+    --glass-bg-light: rgba(255,255,255,0.15);
+    --glass-border: rgba(255,255,255,0.22);
+    --glass-border-hover: rgba(255,255,255,0.35);
+
+    --text: #ffffff;
+    --text-secondary: #f0f0f5;
+    --text-muted: #e0e0ea;
+    --text-faint: rgba(255,255,255,0.7);
+
+    --radius-lg: 24px;
+    --radius-md: 18px;
+    --radius-sm: 14px;
+    --radius-xs: 10px;
+}
+
+body {
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+    color: var(--text);
+    background: #08080e url('./wallpaper.png') center/cover no-repeat fixed;
+    display: flex;
+    flex-direction: column;
+}
+
+/* ═══════════════════════════════════════════
+   ANIMATED BACKGROUND
+   ═══════════════════════════════════════════ */
+.bg-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+        radial-gradient(ellipse at 20% 50%, rgba(139,124,248,0.15) 0%, transparent 50%),
+        radial-gradient(ellipse at 80% 20%, rgba(0,212,170,0.10) 0%, transparent 50%),
+        radial-gradient(ellipse at 60% 80%, rgba(237,66,69,0.08) 0%, transparent 50%);
+    backdrop-filter: blur(2px);
+}
+
+.bg-shape {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(100px);
+    animation: float 16s ease-in-out infinite;
+    pointer-events: none;
+}
+.bg-shape:nth-child(1) {
+    width: 500px; height: 500px;
+    background: rgba(139,124,248,0.20);
+    top: 5%; left: 10%;
+}
+.bg-shape:nth-child(2) {
+    width: 400px; height: 400px;
+    background: rgba(0,212,170,0.15);
+    top: 55%; right: 5%;
+    animation-delay: -5s;
+}
+.bg-shape:nth-child(3) {
+    width: 450px; height: 450px;
+    background: rgba(250,166,26,0.12);
+    bottom: 0; left: 35%;
+    animation-delay: -10s;
+}
+
+@keyframes float {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    25% { transform: translate(30px, -40px) scale(1.05); }
+    50% { transform: translate(-20px, 20px) scale(0.95); }
+    75% { transform: translate(40px, 30px) scale(1.02); }
+}
+
+/* ═══════════════════════════════════════════
+   GLASS MIXIN
+   ═══════════════════════════════════════════ */
+.glass {
+    background: rgba(255,255,255,0.13);
+    border: 1px solid rgba(255,255,255,0.22);
+    backdrop-filter: blur(32px) brightness(1.12) saturate(1.6);
+    -webkit-backdrop-filter: blur(32px) brightness(1.12) saturate(1.6);
+    box-shadow: 0 4px 30px rgba(0,0,0,0.10), inset 0 1px 0 rgba(255,255,255,0.12);
+}
+
+.glass-light {
+    background: rgba(255,255,255,0.16);
+    border: 1px solid rgba(255,255,255,0.26);
+    backdrop-filter: blur(28px) brightness(1.15) saturate(1.7);
+    -webkit-backdrop-filter: blur(28px) brightness(1.15) saturate(1.7);
+    box-shadow: 0 2px 20px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.14);
+}
+
+/* ═══════════════════════════════════════════
+   LAYOUT
+   ═══════════════════════════════════════════ */
+.app {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    padding: 10px;
+    gap: 8px;
+}
+
+/* ─── TOPBAR ─── */
+.topbar {
+    border-radius: var(--radius-lg);
+    padding: 0 24px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+}
+
+.topbar .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.topbar .brand img {
+    width: 24px; height: 24px;
+}
+.topbar .brand .name {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--accent);
+}
+.topbar .brand .name span {
+    color: var(--text);
+    font-weight: 400;
+}
+
+.topbar .status {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 12px;
+    color: #ffffff;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.3);
+}
+.topbar .status .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    display: inline-block;
+    margin-right: 4px;
+}
+
+/* ─── MAIN CONTENT ─── */
+.main {
+    display: flex;
+    flex: 1;
+    gap: 8px;
+    min-height: 0;
+}
+
+/* ─── SIDEBAR ─── */
+.sidebar {
+    width: 220px;
+    border-radius: var(--radius-lg);
+    display: flex;
+    flex-direction: column;
+    padding: 16px 0;
+    flex-shrink: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+.sidebar .section-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: rgba(255,255,255,0.85);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 12px 18px 8px;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.3);
+}
+
+.sidebar .divider {
+    height: 1px;
+    background: rgba(255,255,255,0.06);
+    margin: 8px 18px;
+}
+
+.sidebar-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 16px;
+    margin: 3px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid rgba(255,255,255,0.18);
+    background: rgba(255,255,255,0.10);
+    backdrop-filter: blur(24px) brightness(1.1) saturate(1.5);
+    -webkit-backdrop-filter: blur(24px) brightness(1.1) saturate(1.5);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+    text-align: left;
+    width: calc(100% - 20px);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06), inset 0 1px 0 rgba(255,255,255,0.10);
+}
+.sidebar-btn:hover {
+    background: rgba(255,255,255,0.18);
+    border-color: rgba(255,255,255,0.30);
+    backdrop-filter: blur(28px) brightness(1.22) saturate(1.8);
+    -webkit-backdrop-filter: blur(28px) brightness(1.22) saturate(1.8);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.16);
+    transform: translateY(-1px);
+}
+.sidebar-btn:active {
+    transform: translateY(0);
+}
+.sidebar-btn.accent {
+    background: rgba(255,255,255,0.12);
+    border-color: rgba(255,255,255,0.20);
+    color: #ffffff;
+}
+.sidebar-btn.accent:hover {
+    background: rgba(255,255,255,0.20);
+    border-color: rgba(255,255,255,0.32);
+    box-shadow: 0 4px 24px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.18);
+}
+.sidebar-btn.discord {
+    background: rgba(255,255,255,0.10);
+    border-color: rgba(255,255,255,0.18);
+    color: #ffffff;
+}
+.sidebar-btn.discord:hover {
+    background: rgba(255,255,255,0.18);
+    border-color: rgba(255,255,255,0.30);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.14);
+}
+.sidebar-btn .icon { font-size: 16px; width: 22px; text-align: center; }
+
+.sidebar-footer {
+    margin-top: auto;
+    text-align: center;
+    padding: 12px 16px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+}
+.sidebar-footer .credits {
+    font-size: 9px;
+    color: rgba(255,255,255,0.85);
+    padding: 6px 12px;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.18);
+    backdrop-filter: blur(16px) brightness(1.1) saturate(1.4);
+    display: inline-block;
+    margin-bottom: 4px;
+}
+.sidebar-footer .link {
+    font-size: 9px;
+    color: #ffffff;
+    cursor: pointer;
+    text-decoration: none;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.3);
+}
+.sidebar-footer .link:hover { text-decoration: underline; }
+
+/* ─── CENTER — MOD LIST ─── */
+.center {
+    flex: 1;
+    border-radius: var(--radius-lg);
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.mod-header {
+    display: flex;
+    align-items: center;
+    padding: 16px 20px 10px;
+    gap: 12px;
+}
+.mod-header h2 {
+    font-size: 16px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.mod-header .badge {
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.20);
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 10px;
+    border-radius: 12px;
+    backdrop-filter: blur(16px) brightness(1.1) saturate(1.4);
+    -webkit-backdrop-filter: blur(16px) brightness(1.1) saturate(1.4);
+}
+
+.search-bar {
+    margin-left: auto;
+    position: relative;
+}
+.search-bar input {
+    width: 200px;
+    height: 36px;
+    border-radius: 18px;
+    background: rgba(255,255,255,0.10);
+    border: 1px solid rgba(255,255,255,0.18);
+    backdrop-filter: blur(20px) brightness(1.08) saturate(1.4);
+    -webkit-backdrop-filter: blur(20px) brightness(1.08) saturate(1.4);
+    color: #ffffff;
+    padding: 0 16px 0 36px;
+    font-size: 13px;
+    font-family: inherit;
+    outline: none;
+    transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
+}
+.search-bar input::placeholder {
+    color: #ffffff;
+    opacity: 0.7;
+}
+.search-bar input:focus {
+    border-color: rgba(255,255,255,0.30);
+    backdrop-filter: blur(24px) brightness(1.18) saturate(1.7);
+    -webkit-backdrop-filter: blur(24px) brightness(1.18) saturate(1.7);
+    box-shadow: 0 2px 12px rgba(0,0,0,0.06), inset 0 1px 0 rgba(255,255,255,0.12);
+}
+.search-bar .search-icon {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 14px;
+    color: var(--text-faint);
+    pointer-events: none;
+}
+
+.mod-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 12px 12px;
+}
+.mod-list::-webkit-scrollbar { width: 6px; }
+.mod-list::-webkit-scrollbar-track { background: transparent; }
+.mod-list::-webkit-scrollbar-thumb {
+    background: rgba(255,255,255,0.1);
+    border-radius: 3px;
+}
+.mod-list::-webkit-scrollbar-thumb:hover {
+    background: var(--accent);
+}
+
+/* Mod Card */
+.mod-card {
+    display: flex;
+    align-items: center;
+    padding: 14px 18px;
+    margin-bottom: 6px;
+    border-radius: var(--radius-md);
+    background: rgba(30,30,40,0.55);
+    border: 1px solid rgba(255,255,255,0.18);
+    backdrop-filter: blur(32px) brightness(1.05) saturate(1.4);
+    -webkit-backdrop-filter: blur(32px) brightness(1.05) saturate(1.4);
+    transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+    box-shadow: 0 2px 12px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.08);
+}
+.mod-card:hover {
+    background: rgba(30,30,40,0.65);
+    border-color: rgba(255,255,255,0.30);
+    backdrop-filter: blur(36px) brightness(1.1) saturate(1.6);
+    -webkit-backdrop-filter: blur(36px) brightness(1.1) saturate(1.6);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.25), inset 0 1px 0 rgba(255,255,255,0.12);
+    transform: translateY(-2px);
+}
+
+.mod-card .mod-icon {
+    font-size: 24px;
+    width: 40px;
+    text-align: center;
+    flex-shrink: 0;
+}
+.mod-card .mod-info {
+    flex: 1;
+    min-width: 0;
+    margin-left: 10px;
+}
+.mod-card .mod-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: #ffffff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+}
+.mod-card .mod-size {
+    font-size: 11px;
+    color: rgba(255,255,255,0.75);
+    margin-top: 2px;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.4);
+}
+.mod-card .mod-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.btn-glass {
+    padding: 7px 16px;
+    border-radius: 14px;
+    background: rgba(255,255,255,0.10);
+    border: 1px solid rgba(255,255,255,0.18);
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    backdrop-filter: blur(20px) brightness(1.1) saturate(1.5);
+    -webkit-backdrop-filter: blur(20px) brightness(1.1) saturate(1.5);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06), inset 0 1px 0 rgba(255,255,255,0.10);
+}
+.btn-glass:hover {
+    background: rgba(255,255,255,0.18);
+    border-color: rgba(255,255,255,0.30);
+    color: white;
+    backdrop-filter: blur(24px) brightness(1.22) saturate(1.8);
+    -webkit-backdrop-filter: blur(24px) brightness(1.22) saturate(1.8);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.16);
+    transform: translateY(-1px);
+}
+.btn-glass:active {
+    transform: translateY(0);
+}
+
+/* Empty state */
+.empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    padding: 60px 20px;
+    text-align: center;
+}
+.empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+.empty-state h3 { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+.empty-state p { font-size: 13px; color: var(--text-muted); }
+
+/* ─── CHAT PANEL ─── */
+.chat-panel {
+    width: 310px;
+    border-radius: var(--radius-lg);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    overflow: hidden;
+}
+
+.chat-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+.chat-header h3 {
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.chat-header .online {
+    font-size: 11px;
+    color: var(--green);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.chat-messages::-webkit-scrollbar { width: 4px; }
+.chat-messages::-webkit-scrollbar-track { background: transparent; }
+.chat-messages::-webkit-scrollbar-thumb {
+    background: rgba(255,255,255,0.08);
+    border-radius: 2px;
+}
+
+.chat-msg {
+    padding: 12px 16px;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    line-height: 1.6;
+    max-width: 90%;
+    word-break: break-word;
+    overflow-wrap: break-word;
+}
+.chat-msg.bot {
+    background: rgba(255,255,255,0.10);
+    border: 1px solid rgba(255,255,255,0.18);
+    backdrop-filter: blur(20px) brightness(1.1) saturate(1.5);
+    -webkit-backdrop-filter: blur(20px) brightness(1.1) saturate(1.5);
+    color: #ffffff;
+    align-self: flex-start;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.10);
+}
+.chat-msg.user {
+    background: rgba(255,255,255,0.14);
+    border: 1px solid rgba(255,255,255,0.22);
+    backdrop-filter: blur(20px) brightness(1.12) saturate(1.6);
+    -webkit-backdrop-filter: blur(20px) brightness(1.12) saturate(1.6);
+    color: #ffffff;
+    align-self: flex-end;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.12);
+}
+.chat-msg.thinking {
+    color: var(--text-muted);
+    font-style: italic;
+}
+
+.chat-input-area {
+    padding: 10px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+}
+.chat-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 22px;
+    background: rgba(255,255,255,0.10);
+    border: 1px solid rgba(255,255,255,0.18);
+    backdrop-filter: blur(24px) brightness(1.1) saturate(1.5);
+    -webkit-backdrop-filter: blur(24px) brightness(1.1) saturate(1.5);
+    transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06), inset 0 1px 0 rgba(255,255,255,0.08);
+}
+.chat-input-wrap:focus-within {
+    border-color: rgba(255,255,255,0.30);
+    backdrop-filter: blur(28px) brightness(1.18) saturate(1.7);
+    -webkit-backdrop-filter: blur(28px) brightness(1.18) saturate(1.7);
+    box-shadow: 0 2px 16px rgba(0,0,0,0.06), inset 0 1px 0 rgba(255,255,255,0.12);
+}
+.chat-input-wrap input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-size: 13px;
+    font-family: inherit;
+}
+.chat-input-wrap input::placeholder {
+    color: rgba(255,255,255,0.6);
+}
+.chat-send-btn {
+    width: 36px; height: 36px;
+    border-radius: 18px;
+    background: rgba(255,255,255,0.10);
+    border: 1px solid rgba(255,255,255,0.18);
+    color: #ffffff;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 700;
+    transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+    flex-shrink: 0;
+    backdrop-filter: blur(20px) brightness(1.1) saturate(1.5);
+    -webkit-backdrop-filter: blur(20px) brightness(1.1) saturate(1.5);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06), inset 0 1px 0 rgba(255,255,255,0.10);
+}
+.chat-send-btn:hover {
+    background: rgba(255,255,255,0.18);
+    border-color: rgba(255,255,255,0.30);
+    color: white;
+    backdrop-filter: blur(24px) brightness(1.22) saturate(1.8);
+    -webkit-backdrop-filter: blur(24px) brightness(1.22) saturate(1.8);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+    transform: scale(1.08);
+}
+
+/* ─── STATUSBAR ─── */
+.statusbar {
+    border-radius: var(--radius-md);
+    padding: 0 20px;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    flex-shrink: 0;
+    position: relative;
+    overflow: hidden;
+}
+.statusbar .left {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #ffffff;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.3);
+    z-index: 1;
+}
+.statusbar .left .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+}
+.statusbar .right {
+    color: rgba(255,255,255,0.7);
+    text-shadow: 0 1px 3px rgba(0,0,0,0.3);
+    z-index: 1;
+}
+.statusbar .progress-track {
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 100%;
+    pointer-events: none;
+    z-index: 0;
+}
+.statusbar .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, rgba(0,210,255,0.25) 0%, rgba(0,210,255,0.45) 100%);
+    border-radius: var(--radius-md);
+    transition: width 0.25s ease;
+}
+.statusbar .progress-fill.indeterminate {
+    width: 100%;
+    background: linear-gradient(90deg, transparent 0%, rgba(0,210,255,0.35) 50%, transparent 100%);
+    background-size: 200% 100%;
+    animation: indeterminate 1.5s ease-in-out infinite;
+}
+@keyframes indeterminate {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+
+/* ═══════════════════════════════════════════
+   TOAST
+   ═══════════════════════════════════════════ */
+.toast-container {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: none;
+}
+
+.toast {
+    min-width: 340px;
+    max-width: 440px;
+    border-radius: var(--radius-lg);
+    background: rgba(20,20,36,0.85);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(24px) saturate(1.5);
+    padding: 16px 20px;
+    pointer-events: all;
+    animation: toastIn 0.3s ease;
+}
+.toast.out { animation: toastOut 0.3s ease forwards; }
+
+@keyframes toastIn {
+    from { opacity: 0; transform: translateY(-20px) scale(0.95); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes toastOut {
+    from { opacity: 1; transform: translateY(0) scale(1); }
+    to { opacity: 0; transform: translateY(-20px) scale(0.95); }
+}
+
+.toast .toast-bar {
+    height: 3px;
+    border-radius: 2px;
+    margin-bottom: 12px;
+}
+.toast .toast-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+.toast .toast-content { flex: 1; min-width: 0; overflow: hidden; }
+.toast .toast-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 4px;
+    word-break: break-word;
+    overflow-wrap: break-word;
+}
+.toast .toast-message {
+    font-size: 12px;
+    color: var(--text-secondary);
+    white-space: pre-line;
+    line-height: 1.5;
+    word-break: break-word;
+    overflow-wrap: break-word;
+}
+.toast .toast-close {
+    width: 28px; height: 28px;
+    border-radius: 14px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: var(--text-muted);
+    font-size: 12px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.2s;
+}
+.toast .toast-close:hover {
+    background: rgba(237,66,69,0.8);
+    border-color: rgba(237,66,69,0.6);
+    color: white;
+    transform: scale(1.1);
+}
+
+/* ═══════════════════════════════════════════
+   MODAL / DIALOG
+   ═══════════════════════════════════════════ */
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(8px);
+    z-index: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: fadeIn 0.2s ease;
+}
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.modal {
+    width: 520px;
+    max-height: 80vh;
+    border-radius: var(--radius-lg);
+    background: rgba(16,16,28,0.65);
+    border: 1px solid rgba(255,255,255,0.20);
+    backdrop-filter: blur(36px) brightness(1.08) saturate(1.6);
+    -webkit-backdrop-filter: blur(36px) brightness(1.08) saturate(1.6);
+    overflow: hidden;
+    animation: modalIn 0.25s ease;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.18), inset 0 1px 0 rgba(255,255,255,0.10);
+}
+@keyframes modalIn {
+    from { opacity: 0; transform: scale(0.92) translateY(20px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.modal-header {
+    padding: 20px 24px;
+    border-radius: var(--radius-md);
+    margin: 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: white;
+    font-size: 16px;
+    font-weight: 700;
+}
+.modal-body {
+    padding: 0 24px 24px;
+    overflow-y: auto;
+    max-height: 55vh;
+}
+.modal-body::-webkit-scrollbar { width: 4px; }
+.modal-body::-webkit-scrollbar-thumb {
+    background: rgba(255,255,255,0.1);
+    border-radius: 2px;
+}
+
+/* Settings specific */
+.settings-section {
+    border-radius: var(--radius-sm);
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    padding: 16px;
+    margin-bottom: 14px;
+}
+.settings-section .section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+.settings-section h3 {
+    font-size: 14px;
+    font-weight: 700;
+}
+.settings-section .tag {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 8px;
+}
+.settings-section .tag.free { color: var(--green); background: rgba(67,181,129,0.15); }
+.settings-section .tag.optional { color: var(--orange); background: rgba(250,166,26,0.15); }
+.settings-section .desc {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+}
+.settings-section input[type="text"] {
+    width: 100%;
+    height: 40px;
+    border-radius: var(--radius-xs);
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.10);
+    color: var(--text);
+    padding: 0 14px;
+    font-size: 12px;
+    font-family: 'Cascadia Code', 'Consolas', monospace;
+    outline: none;
+    transition: all 0.25s ease;
+    backdrop-filter: blur(8px);
+}
+.settings-section input[type="text"]:focus {
+    border-color: rgba(139,124,248,0.4);
+    box-shadow: 0 2px 16px rgba(139,124,248,0.1);
+}
+
+.guide-box {
+    border-radius: var(--radius-xs);
+    background: var(--glass-bg-light);
+    padding: 12px;
+    margin-top: 10px;
+    font-size: 11px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+}
+
+.btn-primary {
+    width: 100%;
+    height: 44px;
+    border-radius: var(--radius-sm);
+    background: rgba(139,124,248,0.25);
+    border: 1px solid rgba(139,124,248,0.35);
+    color: #e8e4ff;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    margin-top: 4px;
+    backdrop-filter: blur(12px);
+}
+.btn-primary:hover {
+    background: rgba(139,124,248,0.35);
+    border-color: rgba(139,124,248,0.5);
+    box-shadow: 0 4px 24px rgba(139,124,248,0.2);
+    transform: translateY(-1px);
+}
+
+/* Rules specific */
+.rule-card {
+    border-radius: var(--radius-sm);
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    padding: 14px 16px;
+    margin-bottom: 6px;
+}
+.rule-card h4 {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 4px;
+}
+.rule-card p {
+    font-size: 12px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+}
+
+.warn-band {
+    margin: 12px;
+    padding: 14px;
+    border-radius: var(--radius-sm);
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    text-align: center;
+}
+.warn-band .warn-text { font-size: 11px; color: var(--red); }
+.warn-band .copy-text { font-size: 9px; color: var(--text-faint); margin-top: 4px; }
+
+/* ═══════════════════════════════════════════
+   MOD TAGS
+   ═══════════════════════════════════════════ */
+.mod-tag {
+    font-size: 9px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    display: inline-block;
+    margin-top: 3px;
+    backdrop-filter: blur(8px) brightness(1.1);
+}
+.mod-tag.system {
+    background: rgba(237,66,69,0.18);
+    border: 1px solid rgba(237,66,69,0.35);
+    color: #ff6b6b;
+}
+.mod-tag.mod {
+    background: rgba(67,181,129,0.18);
+    border: 1px solid rgba(67,181,129,0.35);
+    color: #5de6a0;
+}
+.mod-tag.unknown {
+    background: rgba(250,166,26,0.18);
+    border: 1px solid rgba(250,166,26,0.35);
+    color: #ffc248;
+}
+
+.mod-ext {
+    font-size: 10px;
+    color: rgba(255,255,255,0.5);
+    font-weight: 400;
+    margin-left: 4px;
+}
+
+/* Online badge */
+.online-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.20);
+    backdrop-filter: blur(16px) brightness(1.1) saturate(1.4);
+    font-size: 11px;
+    color: #ffffff;
+    font-weight: 600;
+}
+.online-badge .dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+    display: inline-block;
+}
+
+/* Context menu for mod actions */
+.mod-context-menu {
+    position: fixed;
+    z-index: 950;
+    min-width: 180px;
+    border-radius: var(--radius-sm);
+    background: rgba(16,16,28,0.85);
+    border: 1px solid rgba(255,255,255,0.18);
+    backdrop-filter: blur(32px) brightness(1.1) saturate(1.6);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+    padding: 6px 0;
+    animation: modalIn 0.15s ease;
+}
+.mod-context-menu .ctx-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 16px;
+    font-size: 12px;
+    color: #ffffff;
+    cursor: pointer;
+    transition: background 0.15s;
+    border: none;
+    background: none;
+    width: 100%;
+    font-family: inherit;
+    text-align: left;
+}
+.mod-context-menu .ctx-item:hover {
+    background: rgba(255,255,255,0.10);
+}
+.mod-context-menu .ctx-item.danger {
+    color: var(--red);
+}
+.mod-context-menu .ctx-item.danger:hover {
+    background: rgba(237,66,69,0.15);
+}
+.mod-context-menu .ctx-divider {
+    height: 1px;
+    background: rgba(255,255,255,0.08);
+    margin: 4px 8px;
+}
+
+/* Undo banner */
+.undo-banner {
+    position: fixed;
+    bottom: 60px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 800;
+    padding: 10px 20px;
+    border-radius: var(--radius-md);
+    background: rgba(16,16,28,0.9);
+    border: 1px solid rgba(255,255,255,0.18);
+    backdrop-filter: blur(24px) saturate(1.5);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 13px;
+    color: #ffffff;
+    animation: toastIn 0.3s ease;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.2);
+}
+.undo-banner .undo-btn {
+    padding: 5px 14px;
+    border-radius: 10px;
+    background: rgba(139,124,248,0.25);
+    border: 1px solid rgba(139,124,248,0.4);
+    color: var(--accent-light);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.2s;
+}
+.undo-banner .undo-btn:hover {
+    background: rgba(139,124,248,0.4);
+}
+
+/* ═══════════════════════════════════════════
+   SCROLLBAR GLOBAL
+   ═══════════════════════════════════════════ */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+    background: rgba(255,255,255,0.08);
+    border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+/* ═══════════════════════════════════════════
+   UTILITY
+   ═══════════════════════════════════════════ */
+.hidden { display: none !important; }
+
+/* ═══════════════════════════════════════════
+   DRAG & DROP OVERLAY
+   ═══════════════════════════════════════════ */
+.drop-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 999;
+    background: rgba(8,8,14,0.75);
+    backdrop-filter: blur(12px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: fadeIn 0.2s ease;
+    pointer-events: none;
+}
+.drop-zone {
+    width: 400px;
+    height: 260px;
+    border-radius: var(--radius-lg);
+    background: rgba(139,124,248,0.08);
+    border: 3px dashed rgba(139,124,248,0.5);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    animation: modalIn 0.25s ease;
+}
+.drop-zone .drop-icon {
+    font-size: 52px;
+    animation: float 3s ease-in-out infinite;
+}
+.drop-zone .drop-text {
+    font-size: 18px;
+    font-weight: 700;
+    color: #ffffff;
+}
+.drop-zone .drop-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+
+</style>
+</head>
+<body>
+
+<!-- Animated background blobs -->
+<div class="bg-layer">
+    <div class="bg-shape"></div>
+    <div class="bg-shape"></div>
+    <div class="bg-shape"></div>
+</div>
+
+<!-- Toast container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ═══════════ APP LAYOUT ═══════════ -->
+<div class="app">
+
+    <!-- TOPBAR -->
+    <div class="topbar glass">
+        <div class="brand">
+            <img src="./favicon.ico" alt="icon" style="width:24px;height:24px;">
+            <span class="name">TOF <span>Mod Manager</span></span>
+        </div>
+        <div class="status">
+            <span id="dirInfo">📁 ...</span>
+            <span><span class="dot" id="aiDot"></span> <span id="aiStatus">AI Hazır</span></span>
+        </div>
+    </div>
+
+    <!-- MAIN -->
+    <div class="main">
+
+        <!-- SIDEBAR -->
+        <div class="sidebar glass">
+            <div class="section-label">Menü</div>
+            <button class="sidebar-btn accent" onclick="addMod()">
+                <span class="icon">➕</span> Mod Ekle
+            </button>
+            <button class="sidebar-btn" onclick="checkConflicts()">
+                <span class="icon">🔍</span> Çakışma Kontrol
+            </button>
+            <button class="sidebar-btn" onclick="refreshMods()">
+                <span class="icon">🔄</span> Yenile
+            </button>
+            <button class="sidebar-btn" id="undoBtn" onclick="undoLastAction()" style="display:none;">
+                <span class="icon">↩️</span> Geri Al
+            </button>
+
+            <div class="divider"></div>
+            <div class="section-label">Ayarlar</div>
+            <button class="sidebar-btn" onclick="openSettings()">
+                <span class="icon">⚙️</span> AI Ayarları
+            </button>
+
+            <div class="divider"></div>
+            <div class="section-label">Diğer</div>
+            <button class="sidebar-btn" onclick="openRules()">
+                <span class="icon">📜</span> Kurallar
+            </button>
+
+            <div class="divider"></div>
+            <div class="section-label">Topluluk</div>
+            <button class="sidebar-btn discord" onclick="openURL('https://discord.gg/dRVpchH3Qu')">
+                <span class="icon">💬</span> Discord
+            </button>
+            <button class="sidebar-btn" onclick="openURL('https://turkoyuncular.online')">
+                <span class="icon">🌐</span> Forum
+            </button>
+
+            <div class="sidebar-footer">
+                <div class="credits">TOF Mod Manager v1.0 • OSAKA</div>
+                <a class="link" onclick="openURL('https://turkoyuncular.online')">turkoyuncular.online</a>
+            </div>
+        </div>
+
+        <!-- CENTER — MOD LIST -->
+        <div class="center glass">
+            <div class="mod-header">
+                <h2>📦 Yüklü Modlar <span class="badge" id="modCount">0</span></h2>
+                <div class="search-bar">
+                    <span class="search-icon">🔎</span>
+                    <input type="text" id="searchInput" placeholder="Mod ara..." oninput="filterMods()">
+                </div>
+            </div>
+            <div class="mod-list" id="modList">
+                <div class="empty-state">
+                    <div class="icon">⏳</div>
+                    <h3>Yükleniyor...</h3>
+                    <p>Modlar kontrol ediliyor</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- CHAT PANEL -->
+        <div class="chat-panel glass">
+            <div class="chat-header">
+                <h3>🤖 AI Asistan</h3>
+                <div class="online-badge"><span class="dot"></span> Çevrimiçi</div>
+            </div>
+            <div class="chat-messages" id="chatMessages">
+                <div class="chat-msg bot">
+                    Merhaba! 👋<br><br>
+                    BeamNG.drive modları hakkında sorularınızı yanıtlayabilirim.<br><br>
+                    Örnek sorular:<br>
+                    • Bu mod ne işe yarar?<br>
+                    • Araç modları nasıl kurulur?<br>
+                    • Modlar çakışır mı?
+                </div>
+            </div>
+            <div class="chat-input-area">
+                <div class="chat-input-wrap">
+                    <input type="text" id="chatInput" placeholder="Mesajınızı yazın..." onkeydown="if(event.key==='Enter')sendChat()">
+                    <button class="chat-send-btn" onclick="sendChat()">↑</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- STATUSBAR -->
+    <div class="statusbar glass">
+        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="left">
+            <span class="dot" id="statusDot"></span>
+            <span id="statusText">Hazır</span>
+        </div>
+        <div class="right">v1.0 • by OSAKA • Groq AI</div>
+    </div>
+
+</div>
+
+
+
+<!-- ═══════════ JAVASCRIPT ═══════════ -->
+<script>
+// ─── State ───
+let allMods = [];
+let undoStack = [];
+
+// BeamNG system files that should never be deleted
+const SYSTEM_FILES = [
+    'gameengine', 'game.db', 'settings', 'default', 'content',
+    'beamng', 'startup', 'common', 'core', 'art', 'fonts',
+    'shaders', 'levels', 'main', 'vehicles', 'ui', 'lua',
+    'ge_cef', 'ge_core', 'locales', 'tech', 'gamecontent'
+];
+
+function classifyFile(filename) {
+    const lower = filename.toLowerCase().replace(/\.(zip|disabled)$/g, '');
+    // Check known system patterns
+    for (const sys of SYSTEM_FILES) {
+        if (lower === sys || lower.startsWith(sys + '_') || lower.startsWith(sys + '.')) {
+            return 'system';
+        }
+    }
+    // Files without .zip extension in mods folder are suspicious
+    if (!filename.toLowerCase().endsWith('.zip') && !filename.toLowerCase().endsWith('.zip.disabled')) {
+        return 'unknown';
+    }
+    return 'mod';
+}
+
+function getFileExt(filename) {
+    const idx = filename.lastIndexOf('.');
+    return idx > 0 ? filename.substring(idx) : '';
+}
+
+// ─── pywebview API helper ───
+async function api(method, ...args) {
+    try {
+        return await window.pywebview.api[method](...args);
+    } catch (e) {
+        console.error('API error:', method, e);
+        return null;
+    }
+}
+
+// ─── Init ───
+window.addEventListener('pywebviewready', async () => {
+    await loadDirectory();
+    await loadMods();
+    await checkApiKeys();
+});
+
+async function loadDirectory() {
+    const info = await api('get_directory_info');
+    if (info) {
+        document.getElementById('dirInfo').textContent = info.found ? `📁 ${info.short}` : '📁 Bulunamadı';
+    }
+}
+
+async function checkApiKeys() {
+    const has = await api('has_api_keys');
+    const dot = document.getElementById('aiDot');
+    const status = document.getElementById('aiStatus');
+    if (!has) {
+        dot.style.background = 'var(--orange)';
+        status.textContent = 'API Yok';
+        // Auto-open settings
+        setTimeout(() => openSettings(), 600);
+    }
+}
+
+// ─── Mod Operations ───
+async function loadMods() {
+    const mods = await api('get_mods');
+    allMods = mods || [];
+    renderMods(allMods);
+    setStatus('success', `${allMods.length} mod yüklü`);
+}
+
+function filterMods() {
+    const q = document.getElementById('searchInput').value.toLowerCase().trim();
+    const filtered = q ? allMods.filter(m => m.name.toLowerCase().includes(q)) : allMods;
+    renderMods(filtered);
+}
+
+function renderMods(mods) {
+    const list = document.getElementById('modList');
+    document.getElementById('modCount').textContent = allMods.length;
+
+    if (!mods || mods.length === 0) {
+        const noDir = allMods.length === 0;
+        list.innerHTML = `
+            <div class="empty-state">
+                <div class="icon">${noDir ? '📦' : '🔍'}</div>
+                <h3>${noDir ? 'Henüz Mod Yok' : 'Sonuç Bulunamadı'}</h3>
+                <p>${noDir ? "Sol menüden 'Mod Ekle' butonuyla ilk modunuzu yükleyin." : 'Aramanızla eşleşen mod bulunamadı.'}</p>
+            </div>`;
+        return;
+    }
+
+    list.innerHTML = mods.map((mod, i) => {
+        const ext = getFileExt(mod.name);
+        const displayName = mod.name.replace(/\.(zip|disabled)$/gi, '');
+        const truncName = displayName.length > 35 ? displayName.substring(0, 32) + '...' : displayName;
+        const sizeKb = (mod.size || 0) / 1024;
+        const sizeText = sizeKb < 1024 ? `${sizeKb.toFixed(0)} KB` : `${(sizeKb / 1024).toFixed(1)} MB`;
+        const fileType = classifyFile(mod.name);
+        const tagClass = fileType;
+        const tagLabel = fileType === 'system' ? '⚙️ Sistem' : fileType === 'mod' ? '🧩 Mod' : '❓ Bilinmiyor';
+        const nameLower = mod.name.toLowerCase();
+        let icon = '📦';
+        if (fileType === 'system') icon = '⚙️';
+        else if (/vehicle|car|truck/.test(nameLower)) icon = '🚗';
+        else if (/map|level|terrain/.test(nameLower)) icon = '🗺️';
+        else if (/scenario|mission/.test(nameLower)) icon = '🎯';
+
+        const isSystem = fileType === 'system';
+        const deleteDisabled = isSystem ? 'disabled title="Sistem dosyası silinemez"' : '';
+
+        return `
+            <div class="mod-card" oncontextmenu="showModMenu(event, ${i})">
+                <div class="mod-icon">${icon}</div>
+                <div class="mod-info">
+                    <div class="mod-name">${escapeHtml(truncName)}<span class="mod-ext">${escapeHtml(ext)}</span></div>
+                    <div class="mod-size">${sizeText} <span class="mod-tag ${tagClass}">${tagLabel}</span></div>
+                </div>
+                <div class="mod-actions">
+                    <button class="btn-glass" onclick="analyzeMod(${i})">🤖 Analiz</button>
+                    <button class="btn-glass" onclick="showModMenu(event, ${i})" title="İşlemler">⋯</button>
+                </div>
+            </div>`;
+    }).join('');
+}
+
+async function analyzeMod(index) {
+    const mod = allMods[index];
+    if (!mod || !mod.path) return;
+    setStatus('loading', 'AI analiz ediyor...');
+    showToast('Analiz', `${mod.name} analiz ediliyor...`, 'accent');
+
+    const result = await api('analyze_mod', mod.path);
+    if (!result || result.error) {
+        setStatus('error', 'Analiz başarısız');
+        showToast('Hata', result?.error || 'Analiz yapılamadı', 'red');
+        return;
+    }
+
+    const msg = `📦 ${result.mod_name || 'Bilinmiyor'}
+━━━━━━━━━━━━━━━━━━━━━━
+📂 Tür: ${result.mod_type || 'Bilinmiyor'}
+👤 Yapımcı: ${result.author || 'Bilinmiyor'}
+📝 ${result.description || ''}
+⭐ Kalite: ${result.quality_score || '?'}/10
+✅ Tam: ${result.is_complete ? 'Evet' : 'Hayır'}`;
+
+    showToast('AI Mod Analizi', msg, 'accent');
+    setStatus('success', 'Analiz tamamlandı');
+}
+
+async function addMod() {
+    const path = await api('pick_file');
+    if (!path) return;
+    setStatus('loading', 'Mod kuruluyor...');
+    showIndeterminate();
+
+    const result = await api('add_mod', path);
+    if (result && result.success) {
+        const d = result.details || {};
+        const typeNames = {vehicle:'Araç', map:'Harita', script:'Script', other:'Mod'};
+        const typeName = typeNames[d.mod_type] || 'Mod';
+        showToast('Kuruldu ✅',
+            `${result.message}\n` +
+            `📁 Tür: ${typeName}\n` +
+            `📂 Kaynak: ${d.source_path || 'Bilinmiyor'}\n` +
+            `📍 Hedef: ${d.dest_path || 'Bilinmiyor'}`,
+            'green');
+        showValidationWarnings(result.validation, d.filename, true);
+        setStatus('success', 'Mod kuruldu');
+        await loadMods();
+    } else {
+        showToast('Hata', result?.message || 'Kurulum başarısız', 'red');
+        setStatus('error', 'Kurulum başarısız');
+    }
+}
+
+async function checkConflicts() {
+    if (allMods.length === 0) {
+        showToast('Bilgi', 'Kontrol edilecek mod yok.', 'orange');
+        return;
+    }
+    setStatus('loading', 'Çakışmalar kontrol ediliyor...');
+
+    const result = await api('check_conflicts');
+    if (!result || result.error) {
+        setStatus('error', result?.error || 'Kontrol başarısız');
+        return;
+    }
+
+    const conflicts = result.conflicts || [];
+    if (conflicts.length === 0) {
+        showToast('Temiz', 'Modlar arasında çakışma bulunamadı!', 'green');
+        setStatus('success', 'Çakışma yok');
+    } else {
+        let msg = conflicts.map(c => `• ${c.mod1} ↔ ${c.mod2}: ${c.reason}`).join('\n');
+        const recs = result.recommendations || [];
+        if (recs.length) msg += '\n\nÖneriler:\n' + recs.map(r => `• ${r}`).join('\n');
+        showToast(`${conflicts.length} Çakışma Bulundu`, msg, 'red');
+        setStatus('warning', `${conflicts.length} çakışma`);
+    }
+}
+
+async function refreshMods() {
+    setStatus('loading', 'Yenileniyor...');
+    await loadMods();
+}
+
+// ─── Chat ───
+async function sendChat() {
+    const input = document.getElementById('chatInput');
+    const msg = input.value.trim();
+    if (!msg) return;
+    input.value = '';
+
+    addChatMessage(msg, 'user');
+    addChatMessage('⏳ Düşünüyor...', 'bot thinking');
+
+    const result = await api('chat', msg);
+    // Remove thinking message
+    const msgs = document.getElementById('chatMessages');
+    const thinking = msgs.querySelector('.thinking');
+    if (thinking) thinking.remove();
+
+    addChatMessage(result?.response || 'Yanıt alınamadı.', 'bot');
+}
+
+function addChatMessage(text, cls) {
+    const container = document.getElementById('chatMessages');
+    const div = document.createElement('div');
+    div.className = `chat-msg ${cls}`;
+    div.innerHTML = escapeHtml(text).replace(/\n/g, '<br>');
+    container.appendChild(div);
+    container.scrollTop = container.scrollHeight;
+}
+
+// ─── Settings Dialog ───
+async function openSettings() {
+    const keys = await api('get_api_keys');
+    const html = `
+        <div class="modal-overlay" id="settingsModal" onclick="if(event.target===this)this.remove()">
+            <div class="modal">
+                <div class="modal-header glass-light" style="background:var(--accent);">⚙️ AI Yapılandırması</div>
+                <div class="modal-body">
+                    <div class="settings-section">
+                        <div class="section-head">
+                            <h3>🚀 Groq API</h3>
+                            <span class="tag free">ÜCRETSİZ</span>
+                        </div>
+                        <div class="desc">Ücretsiz AI modellerine erişim • Günlük 14,400 istek</div>
+                        <input type="text" id="groqKeyInput" placeholder="gsk_xxxxxxxxxxxx..." value="${escapeHtml(keys?.groq || '')}">
+                        <div class="guide-box">
+                            📋 Ücretsiz API Key Nasıl Alınır?<br>
+                            1. console.groq.com adresine gidin<br>
+                            2. Google/GitHub ile ücretsiz kayıt olun<br>
+                            3. 'API Keys' sayfasından yeni key oluşturun<br>
+                            4. gsk_ ile başlayan key'i buraya yapıştırın
+                        </div>
+                    </div>
+                    <div class="settings-section">
+                        <div class="section-head">
+                            <h3>✨ Google Gemini</h3>
+                            <span class="tag optional">İSTEĞE BAĞLI</span>
+                        </div>
+                        <div class="desc">Alternatif AI sağlayıcı • aistudio.google.com/apikey</div>
+                        <input type="text" id="geminiKeyInput" placeholder="AIzaSy..." value="${escapeHtml(keys?.gemini || '')}">
+                    </div>
+                    <button class="btn-primary" onclick="saveSettings()">💾 Kaydet</button>
+                </div>
+            </div>
+        </div>`;
+    document.body.insertAdjacentHTML('beforeend', html);
+}
+
+async function saveSettings() {
+    const groq = document.getElementById('groqKeyInput').value.trim();
+    const gemini = document.getElementById('geminiKeyInput').value.trim();
+    await api('save_api_keys', groq, gemini);
+
+    document.getElementById('settingsModal')?.remove();
+    showToast('Kaydedildi', 'API anahtarları başarıyla güncellendi.', 'green');
+
+    if (groq || gemini) {
+        document.getElementById('aiDot').style.background = 'var(--green)';
+        document.getElementById('aiStatus').textContent = 'AI Hazır';
+    }
+}
+
+// ─── Rules Dialog ───
+function openRules() {
+    const rules = [
+        ['1. API Kullanımı', 'Her kullanıcı kendi Groq API anahtarını kullanmalıdır. Başkasının API anahtarını izinsiz kullanmak yasaktır.'],
+        ['2. Mod Güvenliği', 'Zararlı yazılım içeren, virüslü veya kötü amaçlı mod dosyaları yüklemek kesinlikle yasaktır.'],
+        ['3. Telif Hakları', 'Ücretli modları izinsiz paylaşmak, kopyalamak veya dağıtmak yasaktır. Mod yapımcılarının haklarına saygı gösterin.'],
+        ['4. AI Kötüye Kullanım', 'AI asistanı spam yapmak, anlamsız tekrarlayan istekler göndermek veya sistemi manipüle etmeye çalışmak yasaktır.'],
+        ['5. Topluluk Kuralları', 'Topluluk içinde saygılı olun. Nefret söylemi, taciz, ayrımcılık ve kişisel saldırılar kesinlikle yasaktır.'],
+        ['6. Hile ve Exploit', 'Online oyun modlarında hile, exploit veya haksız avantaj sağlayan modlar kullanmak yasaktır.'],
+    ];
+
+    const rulesHtml = rules.map(([t, d]) => `<div class="rule-card"><h4>${t}</h4><p>${d}</p></div>`).join('');
+
+    const html = `
+        <div class="modal-overlay" id="rulesModal" onclick="if(event.target===this)this.remove()">
+            <div class="modal">
+                <div class="modal-header" style="background:var(--red);">📜 Kullanım Kuralları</div>
+                <div class="modal-body">${rulesHtml}</div>
+                <div class="warn-band">
+                    <div class="warn-text">⚠️ Kuralları ihlal edenler kalıcı olarak engellenecektir.</div>
+                    <div class="copy-text">© OSAKA • turkoyuncular.online</div>
+                </div>
+            </div>
+        </div>`;
+    document.body.insertAdjacentHTML('beforeend', html);
+}
+
+// ─── Validation Warnings ───
+function showValidationWarnings(validation, filename, errorsOnly = false) {
+    if (!validation || !validation.length) return;
+    const errors = validation.filter(v => v.level === 'error');
+
+    if (errors.length > 0) {
+        const msgs = errors.map(e => `❌ ${e.msg}`).join('\n');
+        showToast(`Mod Hatası: ${filename || 'Mod'}`, msgs, 'red');
+    }
+
+    if (!errorsOnly) {
+        const warnings = validation.filter(v => v.level === 'warning');
+        const infos = validation.filter(v => v.level === 'info');
+        if (warnings.length > 0) {
+            const msgs = warnings.map(w => `⚠️ ${w.msg}`).join('\n');
+            showToast(`Mod Uyarısı: ${filename || 'Mod'}`, msgs, 'orange');
+        }
+        if (infos.length > 0 && errors.length === 0 && warnings.length === 0) {
+            const msgs = infos.map(i => `ℹ️ ${i.msg}`).join('\n');
+            showToast('Bilgi', msgs, 'cyan');
+        }
+    }
+}
+
+async function diagnoseMod(filePath) {
+    if (!filePath) return;
+    setStatus('loading', 'Mod analiz ediliyor...');
+    showToast('Analiz', `${filePath.split(/[/\\]/).pop()} analiz ediliyor...`, 'cyan');
+
+    const result = await api('diagnose_mod', filePath);
+    if (!result || !result.success) {
+        showToast('Hata', result?.message || 'Analiz başarısız', 'red');
+        setStatus('error', 'Analiz başarısız');
+        return;
+    }
+
+    const typeNames = {vehicle:'Araç', map:'Harita', script:'Script', other:'Mod'};
+    const typeName = typeNames[result.mod_type] || 'Mod';
+    let msg = `📁 Tür: ${typeName}\n📦 Boyut: ${result.file_size_mb} MB\n📍 Konum: ${result.file_path}`;
+
+    // Show AI analysis if available
+    if (result.ai_analysis) {
+        const ai = result.ai_analysis;
+        if (ai.quality_score) msg += `\n⭐ Kalite: ${ai.quality_score}/10`;
+        if (ai.is_complete === false) msg += `\n❌ Mod eksik dosyalar içeriyor!`;
+        if (ai.potential_issues && ai.potential_issues.length) {
+            msg += '\n\n🔍 Olası Sorunlar:\n' + ai.potential_issues.map(i => `• ${i}`).join('\n');
+        }
+    }
+
+    showToast(`Analiz: ${result.filename}`, msg, 'cyan');
+    showValidationWarnings(result.validation, result.filename);
+
+    // Show repair button if repairable
+    if (result.repairable) {
+        showRepairToast(filePath, result.filename);
+    }
+
+    setStatus('success', 'Analiz tamamlandı');
+}
+
+function showRepairToast(filePath, filename) {
+    const container = document.getElementById('toastContainer');
+    const toast = document.createElement('div');
+    toast.className = 'toast';
+    const safePath = filePath.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    toast.innerHTML = `
+        <div class="toast-bar" style="background:var(--orange)"></div>
+        <div class="toast-row">
+            <div class="toast-content" style="min-width:0;overflow:hidden;">
+                <div class="toast-title" style="word-break:break-word;">🔧 Onarılabilir Sorun</div>
+                <div class="toast-message" style="word-break:break-word;">
+                    ${escapeHtml(filename)} dosyasındaki hatalar otomatik onarılabilir.
+                    (Orijinal dosya yedeklenir)
+                </div>
+                <button class="btn-glass" style="margin-top:8px;width:100%;justify-content:center;background:rgba(250,166,26,0.2);border-color:rgba(250,166,26,0.4);" onclick="repairMod('${safePath}'); this.closest('.toast').remove();">
+                    🔧 Modu Onar
+                </button>
+            </div>
+            <button class="toast-close" onclick="closeToast(this)">✕</button>
+        </div>`;
+    container.appendChild(toast);
+}
+
+async function repairMod(filePath) {
+    setStatus('loading', 'Mod onarılıyor...');
+    const result = await api('repair_mod', filePath);
+    if (result && result.success) {
+        let msg = result.message;
+        if (result.fixes && result.fixes.length) {
+            msg += '\n\n' + result.fixes.map(f => `✅ ${f}`).join('\n');
+        }
+        if (result.backup_path) {
+            msg += `\n\n💾 Yedek: ${result.backup_path}`;
+        }
+        showToast('Onarım Başarılı ✅', msg, 'green');
+        setStatus('success', 'Mod onarıldı');
+        await loadMods();
+    } else {
+        showToast('Onarım Hatası', result?.message || 'Onarım başarısız', 'red');
+        setStatus('error', 'Onarım başarısız');
+    }
+}
+
+// ─── Toast ───
+function showToast(title, message, color = 'accent') {
+    const colorMap = {
+        accent: 'var(--accent)',
+        green: 'var(--green)',
+        red: 'var(--red)',
+        orange: 'var(--orange)',
+        cyan: 'var(--cyan)',
+    };
+    const barColor = colorMap[color] || colorMap.accent;
+
+    const container = document.getElementById('toastContainer');
+    const toast = document.createElement('div');
+    toast.className = 'toast';
+    toast.innerHTML = `
+        <div class="toast-bar" style="background:${barColor}"></div>
+        <div class="toast-row">
+            <div class="toast-content">
+                <div class="toast-title">${escapeHtml(title)}</div>
+                <div class="toast-message">${escapeHtml(message)}</div>
+            </div>
+            <button class="toast-close" onclick="closeToast(this)">✕</button>
+        </div>`;
+    container.appendChild(toast);
+
+    setTimeout(() => closeToast(toast.querySelector('.toast-close')), 5000);
+}
+
+function closeToast(btn) {
+    const toast = btn.closest('.toast');
+    if (!toast) return;
+    toast.classList.add('out');
+    setTimeout(() => toast.remove(), 300);
+}
+
+// ─── Status ───
+function setStatus(state, text) {
+    const dot = document.getElementById('statusDot');
+    const label = document.getElementById('statusText');
+    const colors = { success: 'var(--green)', error: 'var(--red)', warning: 'var(--orange)', loading: 'var(--cyan)' };
+    dot.style.background = colors[state] || 'var(--green)';
+    label.textContent = text;
+    if (state !== 'loading') hideProgress();
+}
+
+function showProgress(percent) {
+    const fill = document.getElementById('progressFill');
+    fill.classList.remove('indeterminate');
+    fill.style.width = Math.min(100, Math.max(0, percent)) + '%';
+}
+
+function showIndeterminate() {
+    const fill = document.getElementById('progressFill');
+    fill.style.width = '';
+    fill.classList.add('indeterminate');
+}
+
+function hideProgress() {
+    const fill = document.getElementById('progressFill');
+    fill.classList.remove('indeterminate');
+    fill.style.width = '0%';
+}
+
+// ─── Utils ───
+function escapeHtml(text) {
+    if (!text) return '';
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+function openURL(url) {
+    // Use Python's webbrowser for reliable link opening
+    api('open_url', url);
+}
+
+// ─── Close context menu on click outside ───
+document.addEventListener('click', () => {
+    document.querySelectorAll('.mod-context-menu').forEach(m => m.remove());
+});
+
+// ─── Mod Context Menu ───
+function showModMenu(event, index) {
+    event.preventDefault();
+    event.stopPropagation();
+    // Remove existing menus
+    document.querySelectorAll('.mod-context-menu').forEach(m => m.remove());
+
+    const mod = allMods[index];
+    if (!mod) return;
+    const fileType = classifyFile(mod.name);
+    const isSystem = fileType === 'system';
+
+    const menu = document.createElement('div');
+    menu.className = 'mod-context-menu';
+    menu.innerHTML = `
+        <button class="ctx-item" onclick="analyzeMod(${index}); this.closest('.mod-context-menu').remove();">🤖 AI Analiz</button>
+        <button class="ctx-item" onclick="diagnoseMod('${mod.path.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'); this.closest('.mod-context-menu').remove();">🔍 Sorun Teşhisi</button>
+        <button class="ctx-item" onclick="renameMod(${index}); this.closest('.mod-context-menu').remove();">✏️ Yeniden Adlandır</button>
+        <button class="ctx-item" onclick="toggleMod(${index}); this.closest('.mod-context-menu').remove();">🔄 Aktif/Pasif</button>
+        <div class="ctx-divider"></div>
+        <button class="ctx-item" onclick="exportMod(${index}); this.closest('.mod-context-menu').remove();">📤 Dışa Aktar</button>
+        <div class="ctx-divider"></div>
+        <button class="ctx-item danger" ${isSystem ? 'disabled style="opacity:0.4;cursor:not-allowed;" title="Sistem dosyası silinemez"' : ''} onclick="${isSystem ? '' : `deleteMod(${index}); this.closest('.mod-context-menu').remove();`}">🗑️ Sil${isSystem ? ' (Sistem Dosyası)' : ''}</button>
+    `;
+
+    // Position menu
+    const x = Math.min(event.clientX, window.innerWidth - 200);
+    const y = Math.min(event.clientY, window.innerHeight - 260);
+    menu.style.left = x + 'px';
+    menu.style.top = y + 'px';
+    document.body.appendChild(menu);
+}
+
+// ─── Manual File Operations ───
+async function renameMod(index) {
+    const mod = allMods[index];
+    if (!mod) return;
+    const newName = prompt('Yeni dosya adı:', mod.name);
+    if (!newName || newName === mod.name) return;
+
+    const result = await api('rename_mod', mod.path, newName);
+    if (result && result.success) {
+        undoStack.push({ type: 'rename', oldPath: result.new_path, oldName: mod.name, newPath: result.new_path });
+        showUndoBtn();
+        showToast('Başarılı', `"${mod.name}" → "${newName}" olarak yeniden adlandırıldı.`, 'green');
+        await loadMods();
+    } else {
+        showToast('Hata', result?.message || 'Yeniden adlandırma başarısız.', 'red');
+    }
+}
+
+async function deleteMod(index) {
+    const mod = allMods[index];
+    if (!mod) return;
+    const fileType = classifyFile(mod.name);
+    if (fileType === 'system') {
+        showToast('Engellendi', '⚙️ Bu bir sistem dosyasıdır ve silinemez! Silmek oyunun çalışmamasına neden olabilir.', 'red');
+        return;
+    }
+
+    if (!confirm(`"${mod.name}" silmek istediğinize emin misiniz?\n\nBu işlem geri alınabilir.`)) return;
+
+    const result = await api('delete_mod', mod.path);
+    if (result && result.success) {
+        undoStack.push({ type: 'delete', path: result.backup_path, originalPath: mod.path, name: mod.name });
+        showUndoBtn();
+        showToast('Silindi', `"${mod.name}" silindi. Geri almak için "Geri Al" butonunu kullanın.`, 'orange');
+        await loadMods();
+    } else {
+        showToast('Hata', result?.message || 'Silme başarısız.', 'red');
+    }
+}
+
+async function toggleMod(index) {
+    const mod = allMods[index];
+    if (!mod) return;
+    const result = await api('toggle_mod', mod.path);
+    if (result && result.success) {
+        showToast('Başarılı', result.message, 'green');
+        await loadMods();
+    } else {
+        showToast('Hata', result?.message || 'İşlem başarısız.', 'red');
+    }
+}
+
+async function exportMod(index) {
+    const mod = allMods[index];
+    if (!mod) return;
+    const result = await api('export_mod', mod.path);
+    if (result && result.success) {
+        showToast('Dışa Aktarıldı', `"${mod.name}" masaüstüne kopyalandı.`, 'green');
+    } else {
+        showToast('Hata', result?.message || 'Dışa aktarma başarısız.', 'red');
+    }
+}
+
+// ─── Undo System ───
+function showUndoBtn() {
+    const btn = document.getElementById('undoBtn');
+    if (btn) btn.style.display = 'flex';
+}
+
+async function undoLastAction() {
+    if (undoStack.length === 0) {
+        showToast('Bilgi', 'Geri alınacak işlem yok.', 'orange');
+        return;
+    }
+    const action = undoStack.pop();
+    const result = await api('undo_action', JSON.stringify(action));
+    if (result && result.success) {
+        showToast('Geri Alındı', result.message, 'green');
+        await loadMods();
+    } else {
+        showToast('Hata', result?.message || 'Geri alma başarısız.', 'red');
+    }
+    if (undoStack.length === 0) {
+        const btn = document.getElementById('undoBtn');
+        if (btn) btn.style.display = 'none';
+    }
+}
+
+
+
+// ─── Drag & Drop ───
+(function initDragDrop() {
+    let dragCounter = 0;
+    let dropOverlay = null;
+
+    function showDropOverlay() {
+        if (dropOverlay) return;
+        dropOverlay = document.createElement('div');
+        dropOverlay.className = 'drop-overlay';
+        dropOverlay.id = 'dropOverlay';
+        dropOverlay.innerHTML = `
+            <div class="drop-zone">
+                <div class="drop-icon">📦</div>
+                <div class="drop-text">Mod Dosyasını Bırakın</div>
+                <div class="drop-sub">.zip dosyasını buraya sürükleyin</div>
+            </div>`;
+        document.body.appendChild(dropOverlay);
+    }
+
+    function hideDropOverlay() {
+        if (dropOverlay) {
+            dropOverlay.remove();
+            dropOverlay = null;
+        }
+    }
+
+    document.addEventListener('dragenter', (e) => {
+        e.preventDefault();
+        dragCounter++;
+        if (dragCounter === 1) showDropOverlay();
+    });
+
+    document.addEventListener('dragleave', (e) => {
+        e.preventDefault();
+        dragCounter--;
+        if (dragCounter <= 0) {
+            dragCounter = 0;
+            hideDropOverlay();
+        }
+    });
+
+    document.addEventListener('dragover', (e) => {
+        e.preventDefault();
+    });
+
+    document.addEventListener('drop', async (e) => {
+        e.preventDefault();
+        dragCounter = 0;
+        hideDropOverlay();
+
+        const files = e.dataTransfer?.files;
+        if (!files || files.length === 0) return;
+
+        const CHUNK_SIZE = 4 * 1024 * 1024; // 4MB chunks
+
+        for (let i = 0; i < files.length; i++) {
+            const file = files[i];
+            if (!file || !file.name) continue;
+
+            setStatus('loading', `Kuruluyor: ${file.name} (0%)`);
+            showProgress(0);
+
+            try {
+                if (file.size > 50 * 1024 * 1024) {
+                    // Large file: chunked upload
+                    const startRes = await api('install_dropped_start', file.name);
+                    if (!startRes || !startRes.success) {
+                        showToast('Hata', startRes?.message || 'Kurulum başlatılamadı.', 'red');
+                        continue;
+                    }
+
+                    let offset = 0;
+                    const totalChunks = Math.ceil(file.size / CHUNK_SIZE);
+                    let chunkNum = 0;
+                    while (offset < file.size) {
+                        const slice = file.slice(offset, offset + CHUNK_SIZE);
+                        const chunkB64 = await new Promise((resolve, reject) => {
+                            const reader = new FileReader();
+                            reader.onload = () => resolve(reader.result.split(',')[1]);
+                            reader.onerror = () => reject(new Error('Chunk okunamadı'));
+                            reader.readAsDataURL(slice);
+                        });
+                        const chunkRes = await api('install_dropped_chunk', chunkB64);
+                        if (!chunkRes || !chunkRes.success) {
+                            showToast('Hata', chunkRes?.message || 'Yükleme hatası', 'red');
+                            break;
+                        }
+                        offset += CHUNK_SIZE;
+                        chunkNum++;
+                        const pct = Math.round(chunkNum / totalChunks * 100);
+                        setStatus('loading', `Kuruluyor: ${file.name} (${pct}%)`);
+                        showProgress(pct);
+                    }
+
+                    setStatus('loading', `Doğrulanıyor: ${file.name}...`);
+                    showIndeterminate();
+                    const result = await api('install_dropped_finish');
+                    if (result && result.success) {
+                        const d = result.details || {};
+                        const typeNames = {vehicle:'Araç', map:'Harita', script:'Script', other:'Mod'};
+                        const typeName = typeNames[d.mod_type] || 'Mod';
+                        showToast('Kuruldu ✅',
+                            `${result.message}\n` +
+                            `📁 Tür: ${typeName}\n` +
+                            `📍 Konum: ${d.dest_path || 'Bilinmiyor'}`,
+                            'green');
+                        showValidationWarnings(result.validation, d.filename, true);
+                    } else {
+                        showToast('Hata', result?.message || 'Kurulum başarısız.', 'red');
+                    }
+                } else {
+                    // Small file: single base64 transfer
+                    const base64 = await new Promise((resolve, reject) => {
+                        const reader = new FileReader();
+                        reader.onprogress = (ev) => {
+                            if (ev.lengthComputable) {
+                                const pct = Math.round(ev.loaded / ev.total * 50);
+                                showProgress(pct);
+                                setStatus('loading', `Okunuyor: ${file.name} (${pct}%)`);
+                            }
+                        };
+                        reader.onload = () => resolve(reader.result.split(',')[1]);
+                        reader.onerror = () => reject(new Error('Dosya okunamadı'));
+                        reader.readAsDataURL(file);
+                    });
+
+                    setStatus('loading', `Kuruluyor: ${file.name}...`);
+                    showProgress(50);
+                    const result = await api('install_dropped_mod', file.name, base64);
+                    showProgress(100);
+                    if (result && result.success) {
+                        const d = result.details || {};
+                        const typeNames = {vehicle:'Araç', map:'Harita', script:'Script', other:'Mod'};
+                        const typeName = typeNames[d.mod_type] || 'Mod';
+                        showToast('Kuruldu ✅',
+                            `${result.message}\n` +
+                            `📁 Tür: ${typeName}\n` +
+                            `📍 Konum: ${d.dest_path || 'Bilinmiyor'}`,
+                            'green');
+                        showValidationWarnings(result.validation, d.filename, true);
+                    } else {
+                        showToast('Hata', result?.message || 'Kurulum başarısız.', 'red');
+                    }
+                }
+            } catch (err) {
+                showToast('Hata', `Dosya okunamadı: ${err.message}`, 'red');
+            }
+        }
+        await loadMods();
+        setStatus('success', `${allMods.length} mod yüklü`);
+    });
+})();
+
+
+</script>
+
+</body>
+</html>

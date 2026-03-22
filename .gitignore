@@ -1,0 +1,32 @@
+# ═══ Config & Secrets ═══
+config.json
+
+# ═══ Build Output ═══
+build/
+dist/
+installer_output/
+*.spec.bak
+__pycache__/
+*.pyc
+*.pyo
+
+# ═══ Test Files ═══
+test_*.py
+check_*.py
+verify_*.py
+
+# ═══ Temp ═══
+*.tmp
+*.log
+
+# ═══ IDE ═══
+.vscode/
+.idea/
+
+# ═══ OS ═══
+desktop.ini
+Thumbs.db
+.DS_Store
+
+# ═══ Misc ═══
+liquid_glass_demo.html
